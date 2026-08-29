@@ -37,16 +37,37 @@ public static class uGUI_CraftingMenu_Patches
         new IconMovingAnimation(speed, fadeDistance, position).Play(node.icon);
     }
 
+    // Overrides vanilla's grid metrics with radial ones instead of destroying/recreating the icon here: destroying on every call let UpdateIcons' frequent full-tree refreshes restart icons' fade-in faster than it could finish, leaving them stuck invisible.
     [HarmonyPatch(typeof(uGUI_CraftingMenu), nameof(uGUI_CraftingMenu.GetIconMetrics))]
-    [HarmonyPrefix]
-    private static void Prefix(uGUI_CraftingMenu __instance, ref uGUI_CraftingMenu.Node node)
+    [HarmonyPostfix]
+    private static void GetIconMetricsPostfix(uGUI_CraftingMenu.Node node, ref float size, ref float x, ref float y)
     {
+        RadialCell radialCell = RadialCell.Create(node);
+        Vector2 position = radialCell.Position;
+        size = radialCell.size;
+        x = position.x;
+        y = position.y;
+
         uGUI_ItemIcon icon = node.icon;
-        if(icon != null)
+        if (icon == null) return;
+
+        Vector2 vector = new(radialCell.size, radialCell.size);
+        icon.SetBackgroundSize(vector);
+        icon.SetActiveSize(vector);
+        float foregroundSize = radialCell.size * (float)Config.IconForegroundSizeMult;
+        icon.SetForegroundSize(foregroundSize, foregroundSize, true);
+        icon.SetBackgroundRadius(radialCell.size / 2f);
+    }
+
+    // Nautilus's hideRootCraftNodes option hides a leaf sibling's icon whenever it gets Collapse()'d, expecting vanilla's next Expand() of that level to reactivate it. Radial layout keeps every sibling visible regardless of expand state and never revisits a level just to reactivate icons, so that icon stays hidden forever. Runs after Nautilus's own Collapse postfix so this is the last word.
+    [HarmonyPatch(typeof(uGUI_CraftingMenu), nameof(uGUI_CraftingMenu.Collapse))]
+    [HarmonyPostfix]
+    [HarmonyAfter("com.snmodding.nautilus")]
+    private static void CollapsePostfix(uGUI_CraftingMenu.Node parent)
+    {
+        if (parent.childCount == 0 && parent.icon != null)
         {
-            __instance.icons.Remove(icon);
-            Object.Destroy(icon.gameObject);
-            node.icon = null;
+            parent.icon.SetActive(active: true);
         }
     }
 

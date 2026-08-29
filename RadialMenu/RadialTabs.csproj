@@ -26,8 +26,20 @@
 		<PackageReference ExcludeAssets="runtime" />
 	</ItemDefinitionGroup>
 
+	<ItemGroup Condition="'$(Configuration)'=='Subnautica'">
+		<PackageReference Include="Subnautica.Nautilus" Version="*-*" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(Configuration)'=='BelowZero'">
+		<PackageReference Include="SubnauticaZero.Nautilus" Version="*-*" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+		<PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
+		<PackageReference Include="PolySharp" Version="1.13.1" />
+	</ItemGroup>
 	<ItemGroup>
 		<Content Include="Changelog.txt" />
 	</ItemGroup>
-	<Import Project="..\..\Common\Common.projitems" Label="Shared" />
+	<Import Project="..\Common\Common.projitems" Label="Shared" />
 </Project>
